@@ -1,0 +1,247 @@
+# hsr.rc : jembatan init untuk IserToolkit (tanpa daemon, tanpa root).
+# Pasang ke /product/etc/init/ (atau /system_ext/etc/init/, /vendor/etc/init/).
+# Pola: app set sys.hsr.req.<nama>=<nilai> -> blok `on property:` di bawah -> init set sys.hsr.ack.<nama>.
+# Hanya aksi yang tertulis di sini yang bisa dijalankan (whitelist). Tidak ada setprop generik.
+#
+# CATATAN ro.*: init hanya dapat `setprop ro.x` bila ro.x BELUM terdefinisi (mis. belum ada di build.prop).
+# Jika sudah ada di build.prop, nilainya tidak bisa diubah saat runtime; ubah langsung di build.prop.
+
+on property:sys.boot_completed=1
+    setprop sys.hsr.init.ready 1
+
+on property:sys.hsr.req.angle=1
+    setprop persist.graphics.egl angle
+    setprop sys.hsr.ack.angle 1
+
+on property:sys.hsr.req.angle=0
+    setprop persist.graphics.egl ""
+    setprop sys.hsr.ack.angle 0
+
+on property:sys.hsr.req.skia=1
+    setprop debug.hwui.renderer skiavk
+    setprop sys.hsr.ack.skia 1
+
+on property:sys.hsr.req.skia=0
+    setprop debug.hwui.renderer ""
+    setprop sys.hsr.ack.skia 0
+
+on property:sys.hsr.req.rounded=1
+    setprop persist.sys.support_view_smoothcorner true
+    setprop persist.sys.support_window_smoothcorner true
+    setprop sys.hsr.ack.rounded 1
+
+on property:sys.hsr.req.rounded=0
+    setprop persist.sys.support_view_smoothcorner false
+    setprop persist.sys.support_window_smoothcorner false
+    setprop sys.hsr.ack.rounded 0
+
+on property:sys.hsr.req.blur_launch=1
+    setprop ro.launcher.blur.appLaunch 1
+    setprop sys.hsr.ack.blur_launch 1
+
+on property:sys.hsr.req.blur_launch=0
+    setprop ro.launcher.blur.appLaunch 0
+    setprop sys.hsr.ack.blur_launch 0
+
+on property:sys.hsr.req.glass=1
+    setprop persist.sys.advanced_visual_release 4
+    setprop sys.hsr.ack.glass 1
+
+on property:sys.hsr.req.glass=0
+    setprop persist.sys.advanced_visual_release 0
+    setprop sys.hsr.ack.glass 0
+
+on property:sys.hsr.req.dockbar=1
+    setprop ro.os.tran_hotseat_background 1
+    setprop sys.hsr.ack.dockbar 1
+
+on property:sys.hsr.req.dockbar=0
+    setprop ro.os.tran_hotseat_background 0
+    setprop sys.hsr.ack.dockbar 0
+
+on property:sys.hsr.req.dynbar=1
+    setprop ro.tran.sw.special_status_bar_icons_space 1
+    setprop ro.os_dynamic_bar_resident_plane_support 1
+    setprop sys.hsr.ack.dynbar 1
+
+on property:sys.hsr.req.dynbar=0
+    setprop ro.tran.sw.special_status_bar_icons_space 0
+    setprop ro.os_dynamic_bar_resident_plane_support 0
+    setprop sys.hsr.ack.dynbar 0
+
+on property:sys.hsr.req.blur_recent=1
+    setprop ro.os.recent.blur 1
+    setprop sys.hsr.ack.blur_recent 1
+
+on property:sys.hsr.req.blur_recent=0
+    setprop ro.os.recent.blur 0
+    setprop sys.hsr.ack.blur_recent 0
+
+on property:sys.hsr.req.hide_freezer=1
+    setprop ro.tran.hide.freezer 1
+    setprop sys.hsr.ack.hide_freezer 1
+
+on property:sys.hsr.req.hide_freezer=0
+    setprop ro.tran.hide.freezer 0
+    setprop sys.hsr.ack.hide_freezer 0
+
+on property:sys.hsr.req.anti_crack=1
+    setprop ro.vendor.tran.anti.crack.p7.support 0
+    setprop sys.hsr.ack.anti_crack 1
+
+on property:sys.hsr.req.anti_crack=0
+    setprop ro.vendor.tran.anti.crack.p7.support 1
+    setprop sys.hsr.ack.anti_crack 0
+
+on property:sys.hsr.req.sf_blur=1
+    setprop ro.surface_flinger.supports_background_blur 1
+    setprop sys.hsr.ack.sf_blur 1
+
+on property:sys.hsr.req.sf_blur=0
+    setprop ro.surface_flinger.supports_background_blur 0
+    setprop sys.hsr.ack.sf_blur 0
+
+on property:sys.hsr.req.sf_disable=1
+    setprop persist.sys.sf.disable_blurs 1
+    setprop sys.hsr.ack.sf_disable 1
+
+on property:sys.hsr.req.sf_disable=0
+    setprop persist.sys.sf.disable_blurs 0
+    setprop sys.hsr.ack.sf_disable 0
+
+on property:sys.hsr.req.sf_media=1
+    setprop ro.surface_flinger.media_panel_bg_blur 1
+    setprop sys.hsr.ack.sf_media 1
+
+on property:sys.hsr.req.sf_media=0
+    setprop ro.surface_flinger.media_panel_bg_blur 0
+    setprop sys.hsr.ack.sf_media 0
+
+on property:sys.hsr.req.win_blur=1
+    setprop disable_window_blurs 1
+    setprop sys.hsr.ack.win_blur 1
+
+on property:sys.hsr.req.win_blur=0
+    setprop disable_window_blurs 0
+    setprop sys.hsr.ack.win_blur 0
+
+on property:sys.hsr.req.blur_caro=1
+    setprop ro.sf.blurs_are_caro 1
+    setprop sys.hsr.ack.blur_caro 1
+
+on property:sys.hsr.req.blur_caro=0
+    setprop ro.sf.blurs_are_caro 0
+    setprop sys.hsr.ack.blur_caro 0
+
+on property:sys.hsr.req.blur_exp=1
+    setprop ro.sf.blurs_are_expensive 1
+    setprop sys.hsr.ack.blur_exp 1
+
+on property:sys.hsr.req.blur_exp=0
+    setprop ro.sf.blurs_are_expensive 0
+    setprop sys.hsr.ack.blur_exp 0
+
+on property:sys.hsr.req.oplus_anim=1
+    setprop persist.sys.oplus.anim_level 1
+    setprop sys.hsr.ack.oplus_anim 1
+
+on property:sys.hsr.req.oplus_anim=2
+    setprop persist.sys.oplus.anim_level 2
+    setprop sys.hsr.ack.oplus_anim 2
+
+on property:sys.hsr.req.oplus_anim=3
+    setprop persist.sys.oplus.anim_level 3
+    setprop sys.hsr.ack.oplus_anim 3
+
+on property:sys.hsr.req.oplus_anim=4
+    setprop persist.sys.oplus.anim_level 4
+    setprop sys.hsr.ack.oplus_anim 4
+
+on property:sys.hsr.req.oplus_anim=5
+    setprop persist.sys.oplus.anim_level 5
+    setprop sys.hsr.ack.oplus_anim 5
+
+# ---- Thermal. 0 = throttling OFF, 1 = ON. Sesuaikan zona/servis dengan SoC.
+# Qualcomm: aktifkan `stop vendor.thermal-engine`; MediaTek: `stop thermal_manager` / `stop thermal`.
+on property:sys.hsr.req.thermal=0
+    write /sys/class/thermal/thermal_zone0/mode disabled
+    write /sys/class/thermal/thermal_zone1/mode disabled
+    write /sys/class/thermal/thermal_zone2/mode disabled
+    write /sys/class/thermal/thermal_zone3/mode disabled
+    write /sys/class/thermal/thermal_zone4/mode disabled
+    write /sys/class/thermal/thermal_zone5/mode disabled
+    write /sys/class/thermal/thermal_zone6/mode disabled
+    write /sys/class/thermal/thermal_zone7/mode disabled
+    write /sys/class/thermal/thermal_zone8/mode disabled
+    write /sys/class/thermal/thermal_zone9/mode disabled
+    write /sys/class/thermal/thermal_zone10/mode disabled
+    write /sys/class/thermal/thermal_zone11/mode disabled
+#    stop vendor.thermal-engine
+    setprop sys.hsr.ack.thermal 0
+
+on property:sys.hsr.req.thermal=1
+    write /sys/class/thermal/thermal_zone0/mode enabled
+    write /sys/class/thermal/thermal_zone1/mode enabled
+    write /sys/class/thermal/thermal_zone2/mode enabled
+    write /sys/class/thermal/thermal_zone3/mode enabled
+    write /sys/class/thermal/thermal_zone4/mode enabled
+    write /sys/class/thermal/thermal_zone5/mode enabled
+    write /sys/class/thermal/thermal_zone6/mode enabled
+    write /sys/class/thermal/thermal_zone7/mode enabled
+    write /sys/class/thermal/thermal_zone8/mode enabled
+    write /sys/class/thermal/thermal_zone9/mode enabled
+    write /sys/class/thermal/thermal_zone10/mode enabled
+    write /sys/class/thermal/thermal_zone11/mode enabled
+#    start vendor.thermal-engine
+    setprop sys.hsr.ack.thermal 1
+
+# ---- Profil performa. Path policy cpufreq bergantung SoC: ubah daftar policyN sesuai
+# `ls /sys/devices/system/cpu/cpufreq/`. Path yang tidak ada hanya menghasilkan log error, tidak fatal.
+# Nilai thermal: gaming/performance mematikan throttling, profil lain menyalakannya.
+on property:sys.hsr.req.profile=gaming
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor performance
+    setprop sys.hsr.req.thermal 0
+    setprop sys.hsr.ack.profile gaming
+
+on property:sys.hsr.req.profile=performance
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor performance
+    setprop sys.hsr.req.thermal 0
+    setprop sys.hsr.ack.profile performance
+
+on property:sys.hsr.req.profile=balanced
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor schedutil
+    setprop sys.hsr.req.thermal 1
+    setprop sys.hsr.ack.profile balanced
+
+on property:sys.hsr.req.profile=daily
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor schedutil
+    setprop sys.hsr.req.thermal 1
+    setprop sys.hsr.ack.profile daily
+
+on property:sys.hsr.req.profile=battery
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor powersave
+    setprop sys.hsr.req.thermal 1
+    setprop sys.hsr.ack.profile battery
+
+on property:sys.hsr.req.profile=cooldown
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor powersave
+    setprop sys.hsr.req.thermal 1
+    setprop sys.hsr.ack.profile cooldown

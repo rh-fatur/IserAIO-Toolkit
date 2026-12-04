@@ -1,0 +1,38 @@
+// Salin folder ini ke tree ROM (mis. vendor/hsr/IserToolkit/) beserta IserToolkit.apk
+// (hasil `assembleStandardRelease`), lalu tambahkan di device.mk:
+//   PRODUCT_PACKAGES += IserToolkit privapp-permissions-com.hsr.isertoolkit hiddenapi-package-whitelist-com.hsr.isertoolkit
+
+android_app_import {
+    name: "IserToolkit",
+    apk: "IserToolkit.apk",
+    // Pilih salah satu: platform key ROM, atau presigned bila APK sudah ditandatangani.
+    certificate: "platform",
+    // presigned: true,
+    privileged: true,
+    dex_preopt: { enabled: false },
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-com.hsr.isertoolkit",
+    src: "privapp-permissions-com.hsr.isertoolkit.xml",
+    sub_dir: "permissions",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "hiddenapi-package-whitelist-com.hsr.isertoolkit",
+    src: "hiddenapi-package-whitelist-com.hsr.isertoolkit.xml",
+    sub_dir: "sysconfig",
+    product_specific: true,
+}
+
+// ---- jembatan init (lihat rom/README.md bagian "Init")
+prebuilt_etc {
+    name: "hsr.rc",
+    src: "init/hsr.rc",
+    sub_dir: "init",
+    product_specific: true,
+}
+// device.mk: PRODUCT_PACKAGES += hsr.rc
+// sepolicy : tambahkan folder rom/sepolicy ke PRODUCT_PRIVATE_SEPOLICY_DIRS (product) atau SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS

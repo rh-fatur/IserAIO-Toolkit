@@ -1,0 +1,3 @@
+# Tipe properti untuk jembatan init IserToolkit.
+# Android 11+: system_internal_prop (system_ext/product private policy). Android 10: core_property_type.
+type hsr_prop, property_type, system_internal_prop;

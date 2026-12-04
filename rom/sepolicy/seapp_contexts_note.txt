@@ -1,0 +1,13 @@
+Jika neverallow aplikasi-set-property memblokir build (tergantung versi Android), buat domain khusus:
+
+  # seapp_contexts
+  user=_app seinfo=platform name=com.hsr.isertoolkit domain=isertoolkit_app type=app_data_file levelFrom=all
+
+  # isertoolkit_app.te
+  type isertoolkit_app, domain;
+  typeattribute isertoolkit_app system_app_type;   # menyalin hak system_app
+  app_domain(isertoolkit_app)
+  set_prop(isertoolkit_app, hsr_prop)
+  get_prop(isertoolkit_app, hsr_prop)
+
+lalu ganti `platform_app` di hsr_app.te dengan `isertoolkit_app`.

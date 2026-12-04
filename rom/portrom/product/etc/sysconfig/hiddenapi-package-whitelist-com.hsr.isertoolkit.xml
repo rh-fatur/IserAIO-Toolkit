@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pasang ke: /system/etc/sysconfig/ (atau /product/etc/sysconfig/).
+     Mengizinkan refleksi ke API tersembunyi (SystemProperties, GameManager, PowerManager). -->
+<config>
+    <hidden-api-whitelisted-app package="com.hsr.isertoolkit" />
+</config>

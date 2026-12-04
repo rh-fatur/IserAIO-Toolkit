@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pasang ke: /system/etc/permissions/ (atau /product/etc/permissions/ atau /system_ext/etc/permissions/)
+     Hanya berlaku bila APK berada di folder priv-app yang sama partisinya. -->
+<permissions>
+    <privapp-permissions package="com.hsr.isertoolkit">
+        <!-- Blur, Ad Block (Private DNS), tombol rotasi, skala animasi -->
+        <permission name="android.permission.WRITE_SECURE_SETTINGS" />
+        <!-- Tombol "Restart Now" -->
+        <permission name="android.permission.REBOOT" />
+        <!-- Per-app: Force Gaming Mode (GameManager) -->
+        <permission name="android.permission.MANAGE_GAME_MODE" />
+        <!-- Profil Battery / Cool Down (Power Saver) -->
+        <permission name="android.permission.POWER_SAVER" />
+    </privapp-permissions>
+</permissions>

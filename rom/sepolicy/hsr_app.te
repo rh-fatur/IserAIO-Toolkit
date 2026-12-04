@@ -1,0 +1,12 @@
+# Izinkan app IserToolkit (domain platform_app bila ditandatangani kunci platform;
+# ganti ke priv_app bila hanya priv-app biasa) menulis/membaca prop jembatan.
+set_prop(platform_app, hsr_prop)
+get_prop(platform_app, hsr_prop)
+
+# init menulis ack/ready & membaca request (biasanya sudah tercakup aturan init, ditulis eksplisit).
+set_prop(init, hsr_prop)
+get_prop(init, hsr_prop)
+
+# init menulis governor & thermal; sesuaikan label sysfs per device bila ada denial.
+allow init sysfs_devices_system_cpu:file rw_file_perms;
+allow init sysfs_thermal:file rw_file_perms;
