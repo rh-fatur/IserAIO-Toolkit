@@ -1,0 +1,74 @@
+name: Build IserToolkit
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: 'Flavor (standard = APK biasa, system = sharedUserId untuk ROM)'
+        type: choice
+        default: standard
+        options: [standard, system]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      FLAVOR: ${{ github.event.inputs.flavor || 'standard' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      # Android SDK sudah ada di runner (ANDROID_HOME). Cukup pastikan lisensi
+      # & paket yang dibutuhkan ada. TIDAK pakai android-actions/setup-android
+      # (itu yang bikin error "Failed to find package 'tools'").
+      - name: Prepare Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      # Tidak ada gradlew di repo, jadi Gradle dipasang oleh action ini.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Build APK (${{ env.FLAVOR }})
+        run: |
+          F="$(echo "${FLAVOR:0:1}" | tr a-z A-Z)${FLAVOR:1}"
+          gradle ":app:assemble${F}Debug" ":app:assemble${F}Release" --stacktrace
+
+      - name: Collect outputs
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/${FLAVOR}/debug/*.apk   "dist/IserToolkit-${FLAVOR}-debug.apk"
+          cp app/build/outputs/apk/${FLAVOR}/release/*.apk "dist/IserToolkit-${FLAVOR}-release.apk"
+          # Paket port-ROM: struktur partisi + APK di priv-app
+          cp -r rom/portrom portrom
+          rm -f portrom/product/priv-app/IserToolkit/PUT_APK_HERE.txt
+          cp "dist/IserToolkit-${FLAVOR}-release.apk" portrom/product/priv-app/IserToolkit/IserToolkit.apk
+          (cd portrom && zip -qr "../dist/IserToolkit-portrom.zip" .)
+          ls -la dist
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IserToolkit-${{ env.FLAVOR }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Upload build reports (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports
+          path: app/build/reports
+          if-no-files-found: ignore

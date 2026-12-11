@@ -18,7 +18,7 @@ Penulisan ulang total dari versi Flutter/Dart → **100% Kotlin + Jetpack Compos
 Buka folder ini di Android Studio (Ladybug+/JDK 17) atau `gradle wrapper && ./gradlew assembleStandardDebug`.
 - `standard` : APK biasa, terpasang di perangkat mana pun.
 - `system`   : `sharedUserId=android.uid.system`, untuk ditanam di ROM (butuh tanda tangan platform).
-minSdk 31.
+minSdk 31 (target/compile SDK 34).
 
 ## Agar semua fitur bekerja (tanpa ROM custom)
 Salah satu dari:
@@ -43,3 +43,9 @@ Ditambahkan untuk fitur per-app (opsional, ditangani daemon): `SET_PERAPP:<pkg>:
 - Mapping slider HyperOS V/C/G tanpa daemon → `window/transition/animator scale` (0.5/1.0/1.5) adalah asumsi.
 - Fingerprint preset spoof bersifat contoh; ubah lewat *Custom Props* bila perlu.
 - CPU tanpa root = perkiraan dari rasio frekuensi (Android 8+ memblokir `/proc/stat`).
+
+## Build otomatis (GitHub Actions)
+`.github/workflows/android.yml` membangun APK di setiap push/PR dan lewat tombol **Run workflow** (pilih flavor `standard`/`system`).
+Hasil ada di **Actions → run → Artifacts**: `IserToolkit-<flavor>-debug.apk`, `-release.apk`, dan `IserToolkit-portrom.zip` (struktur partisi + APK di priv-app).
+Tanda tangan opsional: env `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (tanpa itu APK release memakai debug key).
+Stack build (AGP 8.2.0, Kotlin 1.9.22, Gradle 8.5, compileSdk 34) disamakan dengan KitchenDroid yang terbukti build. Gradle dipasang oleh workflow, jadi tidak perlu `gradlew`. Untuk build lokal: `gradle wrapper` sekali, lalu `./gradlew assembleStandardDebug`.
