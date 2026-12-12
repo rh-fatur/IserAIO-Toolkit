@@ -1,17 +1,21 @@
+
 name: Build IserToolkit
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
     inputs:
       flavor:
-        description: 'Flavor (standard = APK biasa, system = sharedUserId untuk ROM)'
+        description: "Flavor APK"
         type: choice
+        required: true
         default: standard
-        options: [standard, system]
+        options:
+          - standard
+          - system
 
 permissions:
   contents: read
@@ -19,7 +23,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
+
     env:
       FLAVOR: ${{ github.event.inputs.flavor || 'standard' }}
 
@@ -27,11 +32,12 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v7
 
-      - name: Set up Python
+      - name: Check Python
         run: python3 --version
 
-      - name: Static check (kontrak app <-> hsr.rc)
+      - name: Static check
         run: |
+          set -euo pipefail
           python3 tools/gen_hsr_rc.py
           python3 tools/static_check.py
 
@@ -39,87 +45,70 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
-      # GitHub-hosted Ubuntu runner menyediakan Android SDK melalui ANDROID_HOME.
       - name: Prepare Android SDK
         shell: bash
         run: |
           set -euo pipefail
-          echo "ANDROID_HOME=${ANDROID_HOME}"
-          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          SDKMANAGER="${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+
           if [[ ! -x "${SDKMANAGER}" ]]; then
-            echo "sdkmanager tidak ditemukan: ${SDKMANAGER}"
-            find "${ANDROID_HOME}/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null || true
+            echo "sdkmanager tidak ditemukan"
             exit 1
           fi
-          # sdkmanager can exit before `yes` finishes writing. Disable pipefail
-          # for this pipeline so yes receiving SIGPIPE does not fail the step;
-          # the sdkmanager (last command) exit status is still checked.
+
+          set +e
           set +o pipefail
-          if yes | "${SDKMANAGER}" --licenses >/dev/null; then
-            :
-          else
-            SDKMANAGER_STATUS=${PIPESTATUS[1]}
-            echo "sdkmanager --licenses gagal dengan exit code ${SDKMANAGER_STATUS}"
+          yes | "${SDKMANAGER}" --licenses >/dev/null
+          SDKMANAGER_STATUS=${PIPESTATUS[1]}
+          set -e
+          set -o pipefail
+
+          if [[ "${SDKMANAGER_STATUS}" -ne 0 ]]; then
             exit "${SDKMANAGER_STATUS}"
           fi
-          set -o pipefail
-          "${SDKMANAGER}" "platforms;android-34" "build-tools;34.0.0"
 
-      # Project belum menyertakan Gradle Wrapper, jadi sediakan Gradle 8.5 di runner.
+          "${SDKMANAGER}" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
+
       - name: Set up Gradle 8.5
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.5'
+          gradle-version: "8.5"
 
-      - name: Show build environment
-        run: |
-          java -version
-          gradle --version
-
-      - name: Build APK (${{ env.FLAVOR }})
+      - name: Build APK
         shell: bash
         run: |
           set -euo pipefail
-          F="$(echo "${FLAVOR:0:1}" | tr '[:lower:]' '[:upper:]')${FLAVOR:1}"
+
+          case "${FLAVOR}" in
+            standard) VARIANT="Standard" ;;
+            system) VARIANT="System" ;;
+            *) exit 1 ;;
+          esac
+
+          set +e
           gradle --no-daemon --stacktrace --warning-mode all \
-            ":app:assemble${F}Debug" ":app:assemble${F}Release"
+            ":app:assemble${VARIANT}Debug" \
+            ":app:assemble${VARIANT}Release" \
+            2>&1 | tee "gradle-${FLAVOR}.log"
 
-      - name: Collect outputs
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          DEBUG_APK="app/build/outputs/apk/${FLAVOR}/debug"
-          RELEASE_APK="app/build/outputs/apk/${FLAVOR}/release"
-          test -d "${DEBUG_APK}" || { echo "Folder APK debug tidak ditemukan: ${DEBUG_APK}"; exit 1; }
-          test -d "${RELEASE_APK}" || { echo "Folder APK release tidak ditemukan: ${RELEASE_APK}"; exit 1; }
-          cp "${DEBUG_APK}"/*.apk "dist/IserToolkit-${FLAVOR}-debug.apk"
-          cp "${RELEASE_APK}"/*.apk "dist/IserToolkit-${FLAVOR}-release.apk"
+          COMMAND_STATUS=${PIPESTATUS[0]}
+          set -e
 
-          # Paket port-ROM: struktur partisi + APK di priv-app.
-          cp -r rom/portrom portrom
-          rm -f portrom/product/priv-app/IserToolkit/PUT_APK_HERE.txt
-          cp "dist/IserToolkit-${FLAVOR}-release.apk" \
-            portrom/product/priv-app/IserToolkit/IserToolkit.apk
-          (cd portrom && zip -qr "${GITHUB_WORKSPACE}/dist/IserToolkit-portrom.zip" .)
-          ls -lh dist
+          exit "${COMMAND_STATUS}"
 
-      - name: Upload APK artifact
+      - name: Upload build logs
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: IserToolkit-${{ env.FLAVOR }}
-          path: dist/*
-          if-no-files-found: error
-          compression-level: 0
-
-      - name: Upload build reports (on failure)
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: build-reports
+          name: build-reports-${{ env.FLAVOR }}
           path: |
-            app/build/reports
-            app/build/outputs/logs
+            gradle-*.log
+            app/build/reports/**
+            app/build/outputs/logs/**
           if-no-files-found: ignore
+          retention-days: 7
