@@ -435,7 +435,9 @@ fun Field(
         value = value, onValueChange = onChange, singleLine = true,
         textStyle = TextStyle(fontSize = 14.sp, color = p.ink, fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default),
         placeholder = { Text(placeholder, fontSize = 14.sp, color = ink(0.35f)) },
-        leadingIcon = leading?.let { ic -> { Icon(ic, null, tint = ink(0.5f), modifier = Modifier.size(18.dp)) } },
+        leadingIcon = if (leading != null) {
+            { Icon(leading, null, tint = ink(0.5f), modifier = Modifier.size(18.dp)) }
+        } else null,
         shape = RoundedCornerShape(10.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = p.ink, unfocusedTextColor = p.ink,

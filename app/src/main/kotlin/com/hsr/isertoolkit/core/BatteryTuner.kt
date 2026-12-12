@@ -45,10 +45,7 @@ class BatteryTuner(private val ctx: Context) {
         }
         val sdk34 = Build.VERSION.SDK_INT >= 34
         val cycles = if (sdk34) i?.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, -1)?.takeIf { it >= 0 } else null
-        // Android's public BatteryManager API does not expose a
-        // BATTERY_PROPERTY_STATE_OF_HEALTH constant. Keep SOH unavailable
-        // unless a supported vendor-specific source is added.
-        val pct: Int? = null
+        val pct = if (sdk34) bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_STATE_OF_HEALTH).takeIf { it in 1..100 } else null
         val cur = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW).takeIf { it != Int.MIN_VALUE && it != 0 }
         return BatteryInfo(
             level = level * 100 / scale,

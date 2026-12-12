@@ -144,7 +144,7 @@ fun HomeScreen(state: UiState, vm: MainViewModel, scroll: ScrollState) {
                 item {
                     ItemRow("Flashlight", if (state.flashMode.isEmpty()) "Off" else if (state.flashMode == "front") "Front flash on" else "Front and back on",
                         icon = Icons.Rounded.FlashlightOn,
-                        below = state.flashNote?.let { n -> { Text(n, fontSize = 11.5.sp, color = ink(0.5f)) } },
+                        below = { state.flashNote?.let { n -> Text(n, fontSize = 11.5.sp, color = ink(0.5f)) } },
                         trailing = {
                             Seg(listOf("front" to "Front", "both" to "Both"), state.flashMode, Modifier.width(132.dp)) { vm.toggleFlash(it) }
                         })
