@@ -8,31 +8,6 @@ import androidx.compose.material.icons.rounded.Photo
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 
-// ------------------------------------------------------------------ tema
-
-data class HSRTheme(
-    val id: String,
-    val label: String,
-    val accent: Color,
-    val bg: Color,
-    val bannerStart: Color,
-    val bannerEnd: Color,
-) {
-    val accentSoft: Color get() = accent.copy(alpha = 0.15f)
-    val accentBorder: Color get() = accent.copy(alpha = 0.3f)
-}
-
-val AppThemes = listOf(
-    HSRTheme("mountains", "Mountains", Color(0xFF00C2FF), Color(0xFF0A1220), Color(0xFF0D1B2A), Color(0xFF2C5F8A)),
-    HSRTheme("forest", "Forest", Color(0xFF00E5A0), Color(0xFF0A150D), Color(0xFF0A1A0F), Color(0xFF2A5C35)),
-    HSRTheme("city", "City", Color(0xFFA78BFA), Color(0xFF0E0A18), Color(0xFF120D1F), Color(0xFF2D1A60)),
-    HSRTheme("ocean", "Ocean", Color(0xFF67E8F9), Color(0xFF071318), Color(0xFF071820), Color(0xFF124A60)),
-    HSRTheme("aurora", "Aurora", Color(0xFF00FFB2), Color(0xFF071510), Color(0xFF071A15), Color(0xFF104A3A)),
-    HSRTheme("desert", "Desert", Color(0xFFFFB347), Color(0xFF130E05), Color(0xFF1A1005), Color(0xFF5C3A18)),
-)
-
-fun themeById(id: String): HSRTheme = AppThemes.firstOrNull { it.id == id } ?: AppThemes.first()
-
 // ------------------------------------------------------------------ profil performa
 
 data class ProfileData(
@@ -44,12 +19,12 @@ data class ProfileData(
 )
 
 val Profiles = listOf(
-    ProfileData("gaming", "Gaming", "⚡", Color(0xFFFF4D4D), "Max perf · Thermal OFF"),
-    ProfileData("performance", "Performance", "🔥", Color(0xFFFF8C00), "High perf · Thermal OFF"),
-    ProfileData("balanced", "Balanced", "⚖️", Color(0xFF00C2FF), "Default schedutil"),
-    ProfileData("daily", "Daily", "☀️", Color(0xFF00E5A0), "Deep sleep · GMS doze"),
-    ProfileData("battery", "Battery", "🔋", Color(0xFFA78BFA), "Powersave · Blur OFF"),
-    ProfileData("cooldown", "Cool Down", "❄️", Color(0xFF67E8F9), "Powersave 2min → Balanced"),
+    ProfileData("gaming", "Gaming", "bolt", Color(0xFFFF4D4D), "Max perf · Thermal OFF"),
+    ProfileData("performance", "Performance", "flame", Color(0xFFFF8C00), "High perf · Thermal OFF"),
+    ProfileData("balanced", "Balanced", "scale", Color(0xFF00C2FF), "Default schedutil"),
+    ProfileData("daily", "Daily", "sun", Color(0xFF00E5A0), "Deep sleep · GMS doze"),
+    ProfileData("battery", "Battery", "battery", Color(0xFFA78BFA), "Powersave · Blur OFF"),
+    ProfileData("cooldown", "Cool Down", "snow", Color(0xFF67E8F9), "Powersave 2min → Balanced"),
 )
 
 const val COOLDOWN_SECONDS = 120

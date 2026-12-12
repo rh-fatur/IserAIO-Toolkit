@@ -32,4 +32,11 @@
 ;; --- init menulis governor & thermal (biasanya sudah ada; duplikat aman) ---
 (allow init_@VER@ sysfs_devices_system_cpu_@VER@ (file (read write open getattr)))
 (allow init_@VER@ sysfs_thermal_@VER@ (file (read write open getattr)))
+;; --- OPSIONAL, aktifkan hanya setelah memeriksa label di perangkat (`ls -Z`); nama tipe yang salah = CIL gagal = bootloop ---
+;; Membaca sysfs yang tidak terbuka untuk app (layar I/O scheduler / suhu):
+;; (allow priv_app_@VER@ sysfs_thermal_@VER@ (dir (search getattr open read)))
+;; (allow priv_app_@VER@ sysfs_thermal_@VER@ (file (read getattr open)))
+;; Kalibrasi warna: init memanggil SurfaceFlinger lewat `service call`:
+;; (allow init_@VER@ surfaceflinger_@VER@ (binder (call transfer)))
+;; (allow surfaceflinger_@VER@ init_@VER@ (binder (transfer)))
 ;; ===== end IserToolkit (hsr) =====

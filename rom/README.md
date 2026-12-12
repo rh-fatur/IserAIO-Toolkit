@@ -1,4 +1,7 @@
-# Integrasi ROM (izin saja, tanpa root / init.rc)
+# Integrasi ROM
+
+> `init/hsr.rc` dihasilkan oleh `tools/gen_hsr_rc.py` (jangan edit manual). Fitur baru (CPU, I/O, thermal kustom, warna, pengisian) memakai argumen `sys.hsr.arg.*`.
+ (izin saja, tanpa root / init.rc)
 
 > **Port ROM (unpack/repack, tanpa source tree):** pakai `portrom/` (sepolicy format CIL + skrip `apply.sh`). Bagian di bawah yang memakai Android.bp / .te hanya untuk build dari source.
 

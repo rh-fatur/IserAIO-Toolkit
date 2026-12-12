@@ -17,6 +17,21 @@ object InitBridge {
     /** Blocking ringan; panggil dari thread IO. */
     fun ready(): Boolean = SystemProps.get(READY, "") == "1"
 
+    /**
+     * Permintaan berparameter: argumen ditulis ke sys.hsr.arg.<nama>.<kunci>, lalu request dengan nonce.
+     * Blok hsr.rc memakai `on property:sys.hsr.req.<nama>=*` dan ${sys.hsr.arg.<nama>.<kunci>}.
+     */
+    suspend fun requestArgs(name: String, args: Map<String, String>, timeoutMs: Long = 3500): ActionResult =
+        withContext(Dispatchers.IO) {
+            if (!ready()) return@withContext ActionResult.fail("init bridge tidak aktif (hsr.rc belum terpasang)")
+            for ((k, v) in args) {
+                if (!SystemProps.setViaApi("sys.hsr.arg.$name.$k", v)) {
+                    return@withContext ActionResult.fail("Ditolak sepolicy: sys.hsr.arg.$name.$k")
+                }
+            }
+            request(name, (System.currentTimeMillis() % 1_000_000_000L).toString(), timeoutMs)
+        }
+
     suspend fun request(name: String, value: String, timeoutMs: Long = 2500): ActionResult =
         withContext(Dispatchers.IO) {
             if (!ready()) return@withContext ActionResult.fail("init bridge tidak aktif (hsr.rc belum terpasang)")

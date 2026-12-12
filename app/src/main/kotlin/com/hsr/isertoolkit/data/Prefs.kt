@@ -22,6 +22,27 @@ class Prefs(ctx: Context) {
         get() = sp.getString("rom_override", "auto") ?: "auto"
         set(v) { sp.edit().putString("rom_override", v).apply() }
 
+    var safetyMode: Boolean
+        get() = sp.getBoolean("safety_mode", true)
+        set(v) { sp.edit().putBoolean("safety_mode", v).apply() }
+
+    var setupDone: Boolean
+        get() = sp.getBoolean("setup_done", false)
+        set(v) { sp.edit().putBoolean("setup_done", v).apply() }
+
+    var language: String
+        get() = sp.getString("language", "auto") ?: "auto"
+        set(v) { sp.edit().putString("language", v).apply() }
+
+    // ---- akses generik untuk fitur baru (kunci bebas)
+    fun str(key: String, def: String = ""): String = sp.getString(key, def) ?: def
+    fun setStr(key: String, v: String) { sp.edit().putString(key, v).apply() }
+    fun int(key: String, def: Int = 0): Int = sp.getInt(key, def)
+    fun setInt(key: String, v: Int) { sp.edit().putInt(key, v).apply() }
+    fun bool(key: String, def: Boolean = false): Boolean = sp.getBoolean(key, def)
+    fun setBool(key: String, v: Boolean) { sp.edit().putBoolean(key, v).apply() }
+    fun allWithPrefix(prefix: String): Map<String, Any?> = sp.all.filterKeys { it.startsWith(prefix) }
+
     // ---- toggle tweak (null = belum pernah diatur)
     fun toggle(id: String): Boolean? = if (sp.contains("tw_$id")) sp.getBoolean("tw_$id", false) else null
     fun setToggle(id: String, v: Boolean) { sp.edit().putBoolean("tw_$id", v).apply() }

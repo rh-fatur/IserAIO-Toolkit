@@ -7,7 +7,12 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlin.math.roundToInt
 import com.hsr.isertoolkit.core.ActionResult
+import com.hsr.isertoolkit.core.Confirm
+import com.hsr.isertoolkit.core.PerAppExport
+import com.hsr.isertoolkit.core.ThermalTuner
+import com.hsr.isertoolkit.core.UiBus
 import com.hsr.isertoolkit.core.AppEntry
 import com.hsr.isertoolkit.core.AppRepository
 import com.hsr.isertoolkit.core.DaemonClient
@@ -79,6 +84,12 @@ data class UiState(
     val appQuery: String = "",
     val perApp: Map<String, Map<String, Boolean>> = emptyMap(),
     val env: EnvStatus = EnvStatus(),
+    val stack: List<String> = emptyList(),
+    val showSetup: Boolean = false,
+    val safety: Boolean = true,
+    val language: String = "auto",
+    val bootNote: String = "",
+    val perAppPresets: Map<String, String> = emptyMap(),
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -92,7 +103,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     private var foreground = true
-    private var toastJob: Job? = null
     private var cooldownJob: Job? = null
     private var flashJob: Job? = null
     private var blurForcedByBattery = false
@@ -109,6 +119,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             activeProfile = prefs.activeProfile,
             displayName = prefs.displayName,
             romOverride = prefs.romOverride,
+            showSetup = !prefs.setupDone,
+            safety = prefs.safetyMode,
+            language = prefs.language,
+            bootNote = prefs.str("boot.last"),
+            perAppPresets = loadPresets(),
             toggles = toggles,
             levels = loadLevelsFromPrefs(),
             spoofEnabled = SpoofTargets.associate { it.id to prefs.spoofEnabled(it.id) },
@@ -126,6 +141,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         powerSaverGranted = ctl.hasPerm(SystemController.PERM_POWER_SAVER),
     )
 
+    private fun loadPresets(): Map<String, String> =
+        prefs.allWithPrefix("pa_preset|").mapNotNull { (k, v) -> (v as? String)?.let { k.removePrefix("pa_preset|") to it } }.toMap()
+
     private fun loadLevelsFromPrefs(): Map<String, Int> = mapOf(
         Levels.HYPER_V to prefs.level(Levels.HYPER_V, 2),
         Levels.HYPER_C to prefs.level(Levels.HYPER_C, 2),
@@ -141,7 +159,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             while (isActive) {
                 if (foreground) {
                     val s = try { statsReader.read() } catch (e: Exception) { null }
-                    if (s != null) _state.update { it.copy(stats = s) }
+                    if (s != null) {
+                        _state.update { it.copy(stats = s) }
+                        adaptiveThermalCheck(s.cpuTemp)
+                    }
                 }
                 delay(2000)
             }
@@ -188,7 +209,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         val initReady = withContext(Dispatchers.IO) { InitBridge.ready() }
-        _state.update { it.copy(env = it.env.copy(initReady = initReady)) }
+        val daemonUp = DaemonClient.ping().ok
+        _state.update { it.copy(env = it.env.copy(initReady = initReady, daemon = daemonUp)) }
     }
 
     private suspend fun loadApps() {
@@ -198,16 +220,90 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ================================================================== UI umum
 
-    fun selectTab(id: String) = _state.update { it.copy(activeTab = id) }
+    fun selectTab(id: String) = _state.update { it.copy(activeTab = id, stack = emptyList()) }
 
-    fun toast(msg: String) {
-        toastJob?.cancel()
-        _state.update { it.copy(toast = msg) }
-        toastJob = viewModelScope.launch {
-            delay(2600)
-            _state.update { it.copy(toast = null) }
-        }
+    fun push(route: String) = _state.update { it.copy(stack = it.stack + route) }
+    fun pop(): Boolean {
+        if (_state.value.stack.isEmpty()) return false
+        _state.update { it.copy(stack = it.stack.dropLast(1)) }
+        return true
     }
+
+    fun finishSetup() {
+        prefs.setupDone = true
+        _state.update { it.copy(showSetup = false) }
+    }
+
+    fun resetSetup() {
+        prefs.setupDone = false
+        _state.update { it.copy(showSetup = true, stack = emptyList()) }
+    }
+
+    fun setSafety(on: Boolean) {
+        prefs.safetyMode = on
+        _state.update { it.copy(safety = on) }
+    }
+
+    fun setLanguage(l: String) {
+        prefs.language = l
+        _state.update { it.copy(language = l) }
+    }
+
+    /** Menyembunyikan/menampilkan ikon launcher. App tetap bisa dibuka dari tile (tekan lama) atau Settings. */
+    fun setLauncherIcon(visible: Boolean) {
+        val app = getApplication<Application>()
+        val cn = android.content.ComponentName(app, "com.hsr.isertoolkit.LauncherAlias")
+        app.packageManager.setComponentEnabledSetting(
+            cn,
+            if (visible) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            android.content.pm.PackageManager.DONT_KILL_APP,
+        )
+    }
+
+    fun launcherIconVisible(): Boolean {
+        val app = getApplication<Application>()
+        val cn = android.content.ComponentName(app, "com.hsr.isertoolkit.LauncherAlias")
+        return app.packageManager.getComponentEnabledSetting(cn) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+    }
+
+    private var adaptiveCooldownAt = 0L
+
+    /** Mode thermal "adaptive": bila suhu CPU melewati batas, turunkan ke profil Cool Down. */
+    private fun adaptiveThermalCheck(cpuTemp: Float?) {
+        if (cpuTemp == null) return
+        val t = ThermalTuner(getApplication<Application>())
+        if (t.mode != "adaptive" || cpuTemp < t.adaptiveC) return
+        val now = System.currentTimeMillis()
+        if (now - adaptiveCooldownAt < 5 * 60_000L || _state.value.activeProfile == "cooldown") return
+        adaptiveCooldownAt = now
+        toast("CPU ${cpuTemp.roundToInt()} °C: cooling down")
+        setProfile("cooldown")
+    }
+
+    fun setPerAppPreset(pkg: String, preset: String) {
+        prefs.setStr("pa_preset|$pkg", preset)
+        _state.update { it.copy(perApp = prefs.perApp(), perAppPresets = loadPresets()) }
+        viewModelScope.launch(Dispatchers.IO) { PerAppExport.publish(ctl.secure, prefs) }
+    }
+
+    fun perAppPreset(pkg: String): String = prefs.str("pa_preset|$pkg")
+
+    fun exportPerApp() {
+        copyToClipboard("IserToolkit per-app", PerAppExport.toJson(prefs))
+    }
+
+    fun importPerApp() {
+        val cm = getApplication<Application>().getSystemService(ClipboardManager::class.java)
+        val text = cm.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
+        val n = PerAppExport.fromJson(prefs, text)
+        if (n < 0) { toast("Clipboard does not contain a valid per-app profile"); return }
+        _state.update { it.copy(perApp = prefs.perApp(), perAppPresets = loadPresets()) }
+        viewModelScope.launch(Dispatchers.IO) { PerAppExport.publish(ctl.secure, prefs) }
+        toast("Imported $n apps")
+    }
+
+    fun toast(msg: String) = UiBus.toast(msg)
 
     private fun launchBusy(id: String, block: suspend () -> Unit) {
         if (id in _state.value.busy) return
@@ -266,7 +362,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ================================================================== tweak
 
+    private val riskyTweaks = mapOf(
+        "thermal" to "Turning thermal control off lets the chip run hot. Sustained heat can shorten battery life and may cause the phone to shut down.",
+        "selinux" to "Permissive SELinux removes a major security layer. Use it only while developing.",
+    )
+
     fun setToggle(id: String, value: Boolean) {
+        val def = Tweaks.byId[id] ?: return
+        val warn = riskyTweaks[id]
+        if (value && warn != null && _state.value.safety) {
+            UiBus.confirm(Confirm("${def.label}?", warn, "Turn on") { applyToggle(id, true) })
+        } else applyToggle(id, value)
+    }
+
+    private fun applyToggle(id: String, value: Boolean) {
         val def = Tweaks.byId[id] ?: return
         launchBusy("tw_$id") {
             val r = withContext(Dispatchers.IO) {

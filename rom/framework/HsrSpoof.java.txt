@@ -1,0 +1,41 @@
+// TEMPLAT hook framework untuk spoof per-aplikasi (profil per-game). Belum teruji.
+// Tempatkan di frameworks/base/core/java/android/app/HsrSpoof.java, lalu panggil dari
+// ActivityThread.handleBindApplication(...) SEBELUM aplikasi dibuat:
+//     HsrSpoof.apply(data.appInfo.packageName, mInitialApplication == null ? null : app.getContentResolver());
+// Aplikasi IserToolkit menulis JSON ke Settings.Global "hsr_perapp_config":
+//   { "com.pkg": { "spoof": true, "preset": "Pixel 8 Pro", ... }, ... }
+// Preset -> nilai Build.* harus dipetakan di sini (samakan dengan DevicePresets di data/Models.kt).
+package android.app;
+
+import android.content.ContentResolver;
+import android.os.Build;
+import android.provider.Settings;
+import org.json.JSONObject;
+import java.lang.reflect.Field;
+
+public final class HsrSpoof {
+    private HsrSpoof() {}
+
+    public static void apply(String pkg, ContentResolver cr) {
+        if (pkg == null || cr == null) return;
+        try {
+            String json = Settings.Global.getString(cr, "hsr_perapp_config");
+            if (json == null) return;
+            JSONObject cfg = new JSONObject(json).optJSONObject(pkg);
+            if (cfg == null || !cfg.optBoolean("spoof")) return;
+            String preset = cfg.optString("preset", "Pixel 8 Pro");
+            if ("Pixel 8 Pro".equals(preset)) {
+                set("MANUFACTURER", "Google"); set("BRAND", "google"); set("MODEL", "Pixel 8 Pro");
+                set("DEVICE", "husky"); set("PRODUCT", "husky");
+                set("FINGERPRINT", "google/husky/husky:14/UQ1A.240205.002/11224170:user/release-keys");
+            }
+            // tambahkan preset lain di sini
+        } catch (Throwable ignored) { /* jangan pernah menggagalkan bind aplikasi */ }
+    }
+
+    private static void set(String name, String value) throws Exception {
+        Field f = Build.class.getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(null, value);
+    }
+}

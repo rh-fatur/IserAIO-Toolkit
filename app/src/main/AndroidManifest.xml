@@ -18,6 +18,13 @@
         android:name="android.permission.POWER_SAVER"
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+    <!-- Enforce Doze: deep idle paksa lewat dumpsys (privapp). -->
+    <uses-permission android:name="android.permission.DUMP" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.DEVICE_POWER" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <queries>
         <intent>
@@ -29,6 +36,7 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="IserToolkit"
         android:supportsRtl="true"
         android:theme="@style/Theme.IserToolkit">
@@ -39,10 +47,129 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
+            <!-- Tekan lama tile Quick Settings membuka app ini. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
+        </activity>
+
+        <!-- Pintu launcher terpisah agar ikon bisa disembunyikan dari Settings (tile & Settings tetap bisa membuka app). -->
+        <activity-alias
+            android:name=".LauncherAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="IserToolkit"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <receiver android:name=".services.BootReceiver" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+        </receiver>
+
+        <service
+            android:name=".services.EnforceDozeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Forces deep idle while the screen is off" />
+        </service>
+
+        <service
+            android:name=".services.FlashlightTile"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_torch"
+            android:label="Flashlight"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".services.BlurTile"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_blur"
+            android:label="Blur"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".services.AdBlockTile"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_shield"
+            android:label="Ad block"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".services.ThermalTile"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_thermal"
+            android:label="Thermal off"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".services.RotationTile"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_rotation"
+            android:label="Hide rotate"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".services.EyeCareTile"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_eye"
+            android:label="Eye Care"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".services.ExtraDimTile"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_dim"
+            android:label="Extra Dim"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".services.RefreshTile"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_refresh"
+            android:label="Refresh lock"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".services.DozeTile"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_doze"
+            android:label="Enforce Doze"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".services.ProfileTile"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_profile"
+            android:label="Profile"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".services.BypassTile"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_bypass"
+            android:label="Bypass charging"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+
+        <!-- Ikon launcher dapat disembunyikan dari Settings (alias dinonaktifkan lewat kode). -->
     </application>
 </manifest>

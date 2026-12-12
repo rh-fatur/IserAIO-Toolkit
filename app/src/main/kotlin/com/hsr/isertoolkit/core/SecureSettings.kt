@@ -23,14 +23,19 @@ class SecureSettings(private val ctx: Context) {
 
     suspend fun putSecure(name: String, value: String): ActionResult = put("secure", name, value)
 
+    suspend fun putSystem(name: String, value: String): ActionResult = put("system", name, value)
+
+    fun getSystem(name: String): String? =
+        try { Settings.System.getString(ctx.contentResolver, name) } catch (e: Exception) { null }
+
     private suspend fun put(table: String, name: String, value: String): ActionResult =
         withContext(Dispatchers.IO) {
             if (hasPermission()) {
                 try {
-                    val done = if (table == "global") {
-                        Settings.Global.putString(ctx.contentResolver, name, value)
-                    } else {
-                        Settings.Secure.putString(ctx.contentResolver, name, value)
+                    val done = when (table) {
+                        "global" -> Settings.Global.putString(ctx.contentResolver, name, value)
+                        "system" -> Settings.System.putString(ctx.contentResolver, name, value)
+                        else -> Settings.Secure.putString(ctx.contentResolver, name, value)
                     }
                     if (done) return@withContext ActionResult.ok("$table/$name=$value")
                 } catch (e: Exception) { /* coba root */ }

@@ -21,6 +21,13 @@ object RootShell {
 
     suspend fun sh(command: String, timeoutMs: Long = 5_000): ShellResult = run("sh", command, timeoutMs)
 
+    /** Coba shell biasa (cukup bila app punya izin DUMP/DEVICE_POWER dan sepolicy mengizinkan), lalu root bila ada. */
+    suspend fun auto(command: String, timeoutMs: Long = 10_000): ShellResult {
+        val r = sh(command, timeoutMs)
+        if (r.ok || knownRoot == false) return r
+        return if (isRootAvailable()) exec(command, timeoutMs) else r
+    }
+
     suspend fun isRootAvailable(force: Boolean = false): Boolean {
         if (!force) {
             val cached = knownRoot

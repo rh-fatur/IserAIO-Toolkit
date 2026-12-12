@@ -1,165 +1,136 @@
 package com.hsr.isertoolkit.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hsr.isertoolkit.MainViewModel
 import com.hsr.isertoolkit.UiState
+import com.hsr.isertoolkit.core.SystemProps
 import com.hsr.isertoolkit.data.CustomPropKeys
+import com.hsr.isertoolkit.data.DevicePreset
 import com.hsr.isertoolkit.data.DevicePresets
-import com.hsr.isertoolkit.data.HSRTheme
 import com.hsr.isertoolkit.data.SpoofTarget
 import com.hsr.isertoolkit.data.SpoofTargets
+import com.hsr.isertoolkit.data.presetByName
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private fun spoofVia(t: SpoofTarget) = if (t.pkg != null) "daemon" else "root"
 
 @Composable
-fun SpoofScreen(state: UiState, theme: HSRTheme, vm: MainViewModel, scroll: ScrollState) {
-    var expanded by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(14.dp, 16.dp, 14.dp, 90.dp)) {
-        ScreenTitle("Spoofing")
-        Spacer(Modifier.height(16.dp))
+fun SpoofScreen(state: UiState, vm: MainViewModel, back: () -> Unit) {
+    val caps = capsOf(state)
+    var open by rememberSaveable { mutableStateOf<String?>("global") }
+    Detail(
+        "Identity and spoofing", back,
+        info = "Changes how the phone, or one app, identifies itself. The original values are saved the first time you change them and restored when you switch off. " +
+            "Whole-device changes write build properties and need root. Netflix and Google Photos are applied per app by the vendor daemon or the framework hook.",
+    ) {
         SpoofTargets.forEach { t ->
-            val isExpanded = expanded == t.id
-            val enabled = state.spoofEnabled[t.id] ?: false
-            val busy = "spoof_${t.id}" in state.busy
-            val bg by animateColorAsState(if (enabled) t.color.copy(alpha = 0.08f) else w(0.03f), tween(250), label = "sbg")
-            val bd by animateColorAsState(if (enabled) t.color.copy(alpha = 0.35f) else w(0.06f), tween(250), label = "sbd")
-            val rot by animateFloatAsState(if (isExpanded) 180f else 0f, tween(200), label = "rot")
-            val headShape = RoundedCornerShape(14.dp, 14.dp, if (isExpanded) 0.dp else 14.dp, if (isExpanded) 0.dp else 14.dp)
-
-            Column(Modifier.padding(bottom = 8.dp)) {
-                Row(
-                    Modifier.fillMaxWidth().clip(headShape).background(bg).border(1.dp, bd, headShape)
-                        .tap { expanded = if (isExpanded) null else t.id }.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(t.icon, null, tint = t.color, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(t.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = w(0.8f))
-                        Text(t.desc, fontSize = 10.sp, color = w(0.3f))
-                    }
-                    HSwitch(enabled, t.color, enabled = !busy) { vm.setSpoofEnabled(t.id, it) }
-                    Spacer(Modifier.width(8.dp))
-                    Icon(
-                        Icons.Rounded.KeyboardArrowDown, null, tint = w(0.3f),
-                        modifier = Modifier.size(18.dp).rotate(rot),
-                    )
-                }
-                AnimatedVisibility(isExpanded) {
-                    val bodyShape = RoundedCornerShape(0.dp, 0.dp, 14.dp, 14.dp)
-                    Column(
-                        Modifier.fillMaxWidth().clip(bodyShape).background(w(0.02f))
-                            .border(1.dp, w(0.06f), bodyShape).padding(14.dp)
+            val on = state.spoofEnabled[t.id] == true
+            val isOpen = open == t.id
+            val via = spoofVia(t)
+            val shape = RoundedCornerShape(14.dp)
+            val p = LocalPal.current
+            Column(
+                Modifier.fillMaxWidth().clip(shape).background(p.panel)
+                    .border(1.dp, if (isOpen) p.acc.copy(alpha = 0.5f) else p.ink.copy(alpha = 0.10f), shape)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.weight(1f).tap { open = if (isOpen) null else t.id }.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        if (t.id == "custom") CustomProps(state, t, vm) else PresetList(state, t, vm)
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(p.acc.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                            Icon(t.icon, null, tint = p.acc, modifier = Modifier.size(19.dp))
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(t.label, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(t.desc, fontSize = 12.5.sp, color = ink(0.58f))
+                            Route(via, caps)
+                        }
+                        Icon(Icons.Rounded.ExpandMore, null, tint = ink(0.45f), modifier = Modifier.size(20.dp).rotate(if (isOpen) 180f else 0f))
+                    }
+                    Rocker(on, "${t.label} spoof", busy = "spoof_${t.id}" in state.busy) { vm.setSpoofEnabled(t.id, it) }
+                }
+                if (isOpen) {
+                    Hairline()
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (t.id == "custom") CustomFields(state, vm) else PresetPicker(t, state, vm, on)
                     }
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Global & Custom mengubah build props (butuh root/izin sistem; nilai asli disimpan dan dipulihkan saat dimatikan). " +
-                "Netflix/Google Photos dikirim ke daemon vendor per aplikasi.",
-            fontSize = 10.sp, color = w(0.3f),
-        )
     }
 }
 
 @Composable
-private fun PresetList(state: UiState, t: SpoofTarget, vm: MainViewModel) {
+private fun PresetPicker(t: SpoofTarget, state: UiState, vm: MainViewModel, on: Boolean) {
     val selected = state.spoofDevice[t.id] ?: t.defaultPreset
-    Text("Select device preset:", fontSize = 11.sp, color = w(0.3f))
-    Spacer(Modifier.height(8.dp))
-    DevicePresets.forEach { d ->
-        val sel = d.name == selected
-        val shape = RoundedCornerShape(10.dp)
-        Column(
-            Modifier.fillMaxWidth().padding(bottom = 5.dp).clip(shape)
-                .background(if (sel) t.color.copy(alpha = 0.15f) else w(0.03f))
-                .border(1.dp, if (sel) t.color.copy(alpha = 0.4f) else w(0.06f), shape)
-                .tap { vm.selectSpoofPreset(t.id, d.name) }
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
-            Text(
-                d.name, fontSize = 12.sp,
-                color = if (sel) t.color else w(0.55f),
-                fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
-            )
-            Text("${d.manufacturer} · ${d.model} · ${d.device}", fontSize = 9.sp, color = w(0.25f))
+    Text("Device to present", fontSize = 12.5.sp, color = ink(0.58f))
+    DevicePresets.chunked(2).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { d ->
+                val sel = d.name == selected
+                val p = LocalPal.current
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                        .background(if (sel) p.acc.copy(alpha = 0.12f) else androidx.compose.ui.graphics.Color.Transparent)
+                        .border(1.dp, if (sel) p.acc else p.ink.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
+                        .tap(role = androidx.compose.ui.semantics.Role.RadioButton) { vm.selectSpoofPreset(t.id, d.name) }.padding(10.dp),
+                ) {
+                    Text(d.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(d.model, fontSize = 11.sp, color = ink(0.5f), fontFamily = FontFamily.Monospace, maxLines = 1)
+                }
+            }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+    presetByName(selected)?.let { DiffTable(it, on) }
+}
+
+/** Nilai asli (dibaca langsung dari sistem) dibandingkan dengan nilai preset. */
+@Composable
+private fun DiffTable(preset: DevicePreset, on: Boolean) {
+    val keys = listOf("ro.product.model" to preset.model, "ro.product.device" to preset.device, "ro.product.manufacturer" to preset.manufacturer)
+    val now by produceState<Map<String, String>>(emptyMap(), preset.name, on) {
+        value = withContext(Dispatchers.IO) { keys.associate { (k, _) -> k to SystemProps.get(k, "-") } }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        keys.forEach { (k, v) ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(k, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = ink(0.55f))
+                Text(if (on) (now[k] ?: "-") else (now[k] ?: "-") + "  >  " + v, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold, color = if (on) LocalPal.current.acc else LocalPal.current.ink)
+            }
         }
     }
 }
 
 @Composable
-private fun CustomProps(state: UiState, t: SpoofTarget, vm: MainViewModel) {
-    CustomPropKeys.forEach { key ->
-        Column(Modifier.padding(bottom = 10.dp)) {
-            Text(key, fontSize = 10.sp, color = Color(0xFFA78BFA), fontFamily = FontFamily.Monospace)
-            Spacer(Modifier.height(4.dp))
-            OutlinedTextField(
-                value = state.customProps[key] ?: "",
-                onValueChange = { vm.setCustomProp(key, it) },
-                singleLine = true,
-                textStyle = TextStyle(fontSize = 12.sp, color = Color.White),
-                placeholder = {
-                    Text(
-                        state.spoofOriginals[key]?.ifEmpty { null } ?: key.substringAfterLast('.'),
-                        fontSize = 12.sp, color = w(0.2f),
-                    )
-                },
-                shape = RoundedCornerShape(8.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                    focusedBorderColor = t.color, unfocusedBorderColor = w(0.1f),
-                    cursorColor = t.color,
-                    focusedContainerColor = w(0.05f), unfocusedContainerColor = w(0.05f),
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
+private fun CustomFields(state: UiState, vm: MainViewModel) {
+    CustomPropKeys.forEach { k ->
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(k, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = ink(0.6f))
+            Field(state.customProps[k] ?: "", { vm.setCustomProp(k, it) }, state.spoofOriginals[k]?.ifEmpty { null } ?: k.substringAfterLast('.'), mono = true)
         }
     }
-    TintButton("Apply Custom Props", t.color, enabled = "spoof_custom" !in state.busy) {
-        vm.setSpoofEnabled("custom", true)
-    }
-    Spacer(Modifier.height(8.dp))
-    TintButton("Restore Original Values", w(0.6f), enabled = "spoof_custom" !in state.busy) {
-        vm.setSpoofEnabled("custom", false)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Btn("Apply", Modifier.weight(1f), enabled = "spoof_custom" !in state.busy) { vm.setSpoofEnabled("custom", true) }
+        Btn("Restore originals", Modifier.weight(1f), ghost = true, enabled = "spoof_custom" !in state.busy) { vm.setSpoofEnabled("custom", false) }
     }
 }

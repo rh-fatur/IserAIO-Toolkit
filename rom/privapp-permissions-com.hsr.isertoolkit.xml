@@ -9,6 +9,9 @@
         <permission name="android.permission.REBOOT" />
         <!-- Per-app: Force Gaming Mode (GameManager) -->
         <permission name="android.permission.MANAGE_GAME_MODE" />
+        <!-- Enforce Doze: dumpsys deviceidle -->
+        <permission name="android.permission.DUMP" />
+        <permission name="android.permission.DEVICE_POWER" />
         <!-- Profil Battery / Cool Down (Power Saver) -->
         <permission name="android.permission.POWER_SAVER" />
     </privapp-permissions>

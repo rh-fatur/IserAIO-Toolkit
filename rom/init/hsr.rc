@@ -1,10 +1,12 @@
-# hsr.rc : jembatan init untuk IserToolkit (tanpa daemon, tanpa root).
-# Pasang ke /product/etc/init/ (atau /system_ext/etc/init/, /vendor/etc/init/).
-# Pola: app set sys.hsr.req.<nama>=<nilai> -> blok `on property:` di bawah -> init set sys.hsr.ack.<nama>.
-# Hanya aksi yang tertulis di sini yang bisa dijalankan (whitelist). Tidak ada setprop generik.
+# hsr.rc : jembatan init untuk IserToolkit. DIHASILKAN oleh tools/gen_hsr_rc.py, jangan edit manual.
+# Pasang ke /vendor/etc/init/ (port ROM) atau /product/etc/init/ (build dari source).
+# Pola: app set sys.hsr.req.<nama> -> blok `on property:` -> init set sys.hsr.ack.<nama>.
+# Hanya aksi yang tertulis di sini yang bisa dijalankan (whitelist); tidak ada setprop generik.
 #
 # CATATAN ro.*: init hanya dapat `setprop ro.x` bila ro.x BELUM terdefinisi (mis. belum ada di build.prop).
 # Jika sudah ada di build.prop, nilainya tidak bisa diubah saat runtime; ubah langsung di build.prop.
+# CATATAN SoC: daftar policyN, thermal zone, dan node pengisian di bawah adalah templat umum.
+# Path yang tidak ada hanya menghasilkan log error init, tidak fatal.
 
 on property:sys.boot_completed=1
     setprop sys.hsr.init.ready 1
@@ -161,7 +163,7 @@ on property:sys.hsr.req.oplus_anim=5
     setprop persist.sys.oplus.anim_level 5
     setprop sys.hsr.ack.oplus_anim 5
 
-# ---- Thermal. 0 = throttling OFF, 1 = ON. Sesuaikan zona/servis dengan SoC.
+# ---- Thermal. 0 = throttling OFF, 1 = ON.
 # Qualcomm: aktifkan `stop vendor.thermal-engine`; MediaTek: `stop thermal_manager` / `stop thermal`.
 on property:sys.hsr.req.thermal=0
     write /sys/class/thermal/thermal_zone0/mode disabled
@@ -195,12 +197,14 @@ on property:sys.hsr.req.thermal=1
 #    start vendor.thermal-engine
     setprop sys.hsr.ack.thermal 1
 
-# ---- Profil performa. Path policy cpufreq bergantung SoC: ubah daftar policyN sesuai
-# `ls /sys/devices/system/cpu/cpufreq/`. Path yang tidak ada hanya menghasilkan log error, tidak fatal.
-# Nilai thermal: gaming/performance mematikan throttling, profil lain menyalakannya.
+# ---- Profil performa. Ubah daftar policyN sesuai `ls /sys/devices/system/cpu/cpufreq/`.
 on property:sys.hsr.req.profile=gaming
     write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy1/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy2/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy3/scaling_governor performance
     write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy5/scaling_governor performance
     write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor performance
     write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor performance
     setprop sys.hsr.req.thermal 0
@@ -208,7 +212,11 @@ on property:sys.hsr.req.profile=gaming
 
 on property:sys.hsr.req.profile=performance
     write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy1/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy2/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy3/scaling_governor performance
     write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor performance
+    write /sys/devices/system/cpu/cpufreq/policy5/scaling_governor performance
     write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor performance
     write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor performance
     setprop sys.hsr.req.thermal 0
@@ -216,7 +224,11 @@ on property:sys.hsr.req.profile=performance
 
 on property:sys.hsr.req.profile=balanced
     write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy1/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy2/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy3/scaling_governor schedutil
     write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy5/scaling_governor schedutil
     write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor schedutil
     write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor schedutil
     setprop sys.hsr.req.thermal 1
@@ -224,7 +236,11 @@ on property:sys.hsr.req.profile=balanced
 
 on property:sys.hsr.req.profile=daily
     write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy1/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy2/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy3/scaling_governor schedutil
     write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy5/scaling_governor schedutil
     write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor schedutil
     write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor schedutil
     setprop sys.hsr.req.thermal 1
@@ -232,7 +248,11 @@ on property:sys.hsr.req.profile=daily
 
 on property:sys.hsr.req.profile=battery
     write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy1/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy2/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy3/scaling_governor powersave
     write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy5/scaling_governor powersave
     write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor powersave
     write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor powersave
     setprop sys.hsr.req.thermal 1
@@ -240,8 +260,79 @@ on property:sys.hsr.req.profile=battery
 
 on property:sys.hsr.req.profile=cooldown
     write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy1/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy2/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy3/scaling_governor powersave
     write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor powersave
+    write /sys/devices/system/cpu/cpufreq/policy5/scaling_governor powersave
     write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor powersave
     write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor powersave
     setprop sys.hsr.req.thermal 1
     setprop sys.hsr.ack.profile cooldown
+
+# ---- CPU per cluster. Argumen: cpu.lo<N> cpu.min<N> cpu.max<N> cpu.gov<N>
+on property:sys.hsr.req.cpu=*
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq ${sys.hsr.arg.cpu.lo0}
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq ${sys.hsr.arg.cpu.max0}
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq ${sys.hsr.arg.cpu.min0}
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor ${sys.hsr.arg.cpu.gov0}
+    write /sys/devices/system/cpu/cpufreq/policy1/scaling_min_freq ${sys.hsr.arg.cpu.lo1}
+    write /sys/devices/system/cpu/cpufreq/policy1/scaling_max_freq ${sys.hsr.arg.cpu.max1}
+    write /sys/devices/system/cpu/cpufreq/policy1/scaling_min_freq ${sys.hsr.arg.cpu.min1}
+    write /sys/devices/system/cpu/cpufreq/policy1/scaling_governor ${sys.hsr.arg.cpu.gov1}
+    write /sys/devices/system/cpu/cpufreq/policy2/scaling_min_freq ${sys.hsr.arg.cpu.lo2}
+    write /sys/devices/system/cpu/cpufreq/policy2/scaling_max_freq ${sys.hsr.arg.cpu.max2}
+    write /sys/devices/system/cpu/cpufreq/policy2/scaling_min_freq ${sys.hsr.arg.cpu.min2}
+    write /sys/devices/system/cpu/cpufreq/policy2/scaling_governor ${sys.hsr.arg.cpu.gov2}
+    write /sys/devices/system/cpu/cpufreq/policy3/scaling_min_freq ${sys.hsr.arg.cpu.lo3}
+    write /sys/devices/system/cpu/cpufreq/policy3/scaling_max_freq ${sys.hsr.arg.cpu.max3}
+    write /sys/devices/system/cpu/cpufreq/policy3/scaling_min_freq ${sys.hsr.arg.cpu.min3}
+    write /sys/devices/system/cpu/cpufreq/policy3/scaling_governor ${sys.hsr.arg.cpu.gov3}
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_min_freq ${sys.hsr.arg.cpu.lo4}
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq ${sys.hsr.arg.cpu.max4}
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_min_freq ${sys.hsr.arg.cpu.min4}
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor ${sys.hsr.arg.cpu.gov4}
+    write /sys/devices/system/cpu/cpufreq/policy5/scaling_min_freq ${sys.hsr.arg.cpu.lo5}
+    write /sys/devices/system/cpu/cpufreq/policy5/scaling_max_freq ${sys.hsr.arg.cpu.max5}
+    write /sys/devices/system/cpu/cpufreq/policy5/scaling_min_freq ${sys.hsr.arg.cpu.min5}
+    write /sys/devices/system/cpu/cpufreq/policy5/scaling_governor ${sys.hsr.arg.cpu.gov5}
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_min_freq ${sys.hsr.arg.cpu.lo6}
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq ${sys.hsr.arg.cpu.max6}
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_min_freq ${sys.hsr.arg.cpu.min6}
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor ${sys.hsr.arg.cpu.gov6}
+    write /sys/devices/system/cpu/cpufreq/policy7/scaling_min_freq ${sys.hsr.arg.cpu.lo7}
+    write /sys/devices/system/cpu/cpufreq/policy7/scaling_max_freq ${sys.hsr.arg.cpu.max7}
+    write /sys/devices/system/cpu/cpufreq/policy7/scaling_min_freq ${sys.hsr.arg.cpu.min7}
+    write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor ${sys.hsr.arg.cpu.gov7}
+    setprop sys.hsr.ack.cpu ${sys.hsr.req.cpu}
+
+# ---- I/O scheduler. Argumen: io.<perangkat>   (daftar = IoTuner.KNOWN)
+on property:sys.hsr.req.io=*
+    write /sys/block/mmcblk0/queue/scheduler ${sys.hsr.arg.io.mmcblk0}
+    write /sys/block/mmcblk1/queue/scheduler ${sys.hsr.arg.io.mmcblk1}
+    write /sys/block/sda/queue/scheduler ${sys.hsr.arg.io.sda}
+    write /sys/block/sdb/queue/scheduler ${sys.hsr.arg.io.sdb}
+    write /sys/block/sdc/queue/scheduler ${sys.hsr.arg.io.sdc}
+    write /sys/block/sdd/queue/scheduler ${sys.hsr.arg.io.sdd}
+    write /sys/block/sde/queue/scheduler ${sys.hsr.arg.io.sde}
+    write /sys/block/sdf/queue/scheduler ${sys.hsr.arg.io.sdf}
+    write /sys/block/nvme0n1/queue/scheduler ${sys.hsr.arg.io.nvme0n1}
+    setprop sys.hsr.ack.io ${sys.hsr.req.io}
+
+# ---- Batas thermal kustom. Argumen: thermalcap.temp (miliCelsius). Node berbeda tiap SoC.
+on property:sys.hsr.req.thermalcap=*
+    write /sys/class/thermal/thermal_zone0/trip_point_0_temp ${sys.hsr.arg.thermalcap.temp}
+    setprop sys.hsr.ack.thermalcap ${sys.hsr.req.thermalcap}
+
+# ---- Kalibrasi warna. Argumen: color.on color.m0..m15. Butuh sepolicy: init -> surfaceflinger binder (lihat rom/portrom cil).
+on property:sys.hsr.req.color=*
+    exec_background - system system -- /system/bin/service call SurfaceFlinger 1015 i32 ${sys.hsr.arg.color.on} f ${sys.hsr.arg.color.m0} f ${sys.hsr.arg.color.m1} f ${sys.hsr.arg.color.m2} f ${sys.hsr.arg.color.m3} f ${sys.hsr.arg.color.m4} f ${sys.hsr.arg.color.m5} f ${sys.hsr.arg.color.m6} f ${sys.hsr.arg.color.m7} f ${sys.hsr.arg.color.m8} f ${sys.hsr.arg.color.m9} f ${sys.hsr.arg.color.m10} f ${sys.hsr.arg.color.m11} f ${sys.hsr.arg.color.m12} f ${sys.hsr.arg.color.m13} f ${sys.hsr.arg.color.m14} f ${sys.hsr.arg.color.m15}
+    setprop sys.hsr.ack.color ${sys.hsr.req.color}
+
+# ---- Pengisian. Argumen: charge.limit charge.start charge.bypass.
+# Node standar kernel; beberapa perangkat memakai nama lain (batt_slate_mode, battery_charging_enabled, ...). Ganti sesuai perangkat.
+on property:sys.hsr.req.charge=*
+    write /sys/class/power_supply/battery/charge_control_end_threshold ${sys.hsr.arg.charge.limit}
+    write /sys/class/power_supply/battery/charge_control_start_threshold ${sys.hsr.arg.charge.start}
+    write /sys/class/power_supply/battery/input_suspend ${sys.hsr.arg.charge.bypass}
+    setprop sys.hsr.ack.charge ${sys.hsr.req.charge}
