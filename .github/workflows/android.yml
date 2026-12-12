@@ -53,7 +53,18 @@ jobs:
             find "${ANDROID_HOME}/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null || true
             exit 1
           fi
-          yes | "${SDKMANAGER}" --licenses >/dev/null
+          # sdkmanager can exit before `yes` finishes writing. Disable pipefail
+          # for this pipeline so yes receiving SIGPIPE does not fail the step;
+          # the sdkmanager (last command) exit status is still checked.
+          set +o pipefail
+          if yes | "${SDKMANAGER}" --licenses >/dev/null; then
+            :
+          else
+            SDKMANAGER_STATUS=${PIPESTATUS[1]}
+            echo "sdkmanager --licenses gagal dengan exit code ${SDKMANAGER_STATUS}"
+            exit "${SDKMANAGER_STATUS}"
+          fi
+          set -o pipefail
           "${SDKMANAGER}" "platforms;android-34" "build-tools;34.0.0"
 
       # Project belum menyertakan Gradle Wrapper, jadi sediakan Gradle 8.5 di runner.
